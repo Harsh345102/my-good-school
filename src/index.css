@@ -121,6 +121,63 @@
   }
 }
 
+/* Neon compass styles */
+.neon-compass {
+  position: relative;
+  display: inline-block;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(59,130,246,0.08), rgba(0,0,0,0.25));
+  box-shadow: 0 6px 24px rgba(59,130,246,0.06), inset 0 0 30px rgba(34,211,238,0.02);
+  overflow: hidden;
+}
+
+.neon-compass .compass-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  border: 1px solid rgba(99,102,241,0.18);
+  box-shadow: 0 0 18px rgba(99,102,241,0.12), 0 0 40px rgba(59,130,246,0.06) inset;
+  background: radial-gradient(circle at 30% 20%, rgba(99,102,241,0.03), transparent 25%), transparent;
+}
+
+.needle-wrapper {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 50% 50%;
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+
+.neon-needle {
+  width: 64px;
+  height: 64px;
+  display: block;
+  filter: drop-shadow(0 6px 18px rgba(59,130,246,0.45)) drop-shadow(0 0 8px rgba(99,102,241,0.45));
+}
+
+.neon-center {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(124,58,237,0.9));
+  box-shadow: 0 0 18px rgba(124,58,237,0.6), 0 0 36px rgba(59,130,246,0.25), inset 0 0 6px rgba(255,255,255,0.6);
+  border: 1px solid rgba(255,255,255,0.3);
+}
+
+/* subtle neon pulsing for attention */
+.neon-compass.animate-glow .neon-center {
+  animation: neonPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes neonPulse {
+  0% { box-shadow: 0 0 8px rgba(124,58,237,0.35), 0 0 18px rgba(59,130,246,0.12); transform: scale(1); }
+  50% { box-shadow: 0 0 22px rgba(124,58,237,0.55), 0 0 40px rgba(59,130,246,0.25); transform: scale(1.06); }
+  100% { box-shadow: 0 0 8px rgba(124,58,237,0.35), 0 0 18px rgba(59,130,246,0.12); transform: scale(1); }
+}
+
 @layer base {
   :root {
     /* Neutral Charcoal & Teal Palette */
