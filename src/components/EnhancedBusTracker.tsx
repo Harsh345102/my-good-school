@@ -29,6 +29,14 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
   const [duration, setDuration] = useState<string>('');
   const [routePath, setRoutePath] = useState<LatLng[]>([]);
   const [mapsLoaded, setMapsLoaded] = useState(false);
+  const updateIntervalMs = 100; // default update interval (ms). 50-100ms recommended by UI.
+
+  // interpolation refs for smooth high-frequency updates
+  const lastReceivedRef = useRef<{ lat: number; lng: number } | null>(null);
+  const targetRef = useRef<{ lat: number; lng: number } | null>(null);
+  const animationStartRef = useRef<number>(0);
+  const animationDurationRef = useRef<number>(updateIntervalMs);
+  const interpTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     googleMapsService.initialize().then((loaded) => {
@@ -79,6 +87,7 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
       anchor: new google.maps.Point(12, 12),
     };
 
+    // Initialize or update bus marker with interpolation support
     if (!busMarkerRef.current) {
       busMarkerRef.current = new google.maps.Marker({
         position: busLocation,
@@ -88,11 +97,45 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
         zIndex: 1000,
         animation: google.maps.Animation.DROP
       });
-    } else {
-      busMarkerRef.current.setPosition(busLocation);
+      // seed interpolation
+      lastReceivedRef.current = busLocation;
+      targetRef.current = busLocation;
+      animationStartRef.current = Date.now();
+    } else if (busLocation) {
+      // when a new busLocation is received, update interpolation targets
+      const now = Date.now();
+      lastReceivedRef.current = busMarkerRef.current.getPosition
+        ? { lat: busMarkerRef.current.getPosition().lat(), lng: busMarkerRef.current.getPosition().lng() }
+        : lastReceivedRef.current ?? busLocation;
+
+      targetRef.current = busLocation;
+      animationStartRef.current = now;
+      animationDurationRef.current = updateIntervalMs; // animate towards the new point over the interval
     }
 
-    if (studentLocation) {
+    // Clear any previous interpolation loop
+    if (interpTimerRef.current) {
+      window.clearInterval(interpTimerRef.current);
+      interpTimerRef.current = null;
+    }
+
+    // Start a periodic interpolation updater (runs every updateIntervalMs)
+    interpTimerRef.current = window.setInterval(() => {
+      if (!busMarkerRef.current || !targetRef.current) return;
+
+      const start = lastReceivedRef.current ?? targetRef.current;
+      const end = targetRef.current;
+      const t = Math.min(1, (Date.now() - animationStartRef.current) / Math.max(1, animationDurationRef.current));
+
+      // Linear interpolation; can be replaced with ease if needed
+      const lat = start.lat + (end.lat - start.lat) * t;
+      const lng = start.lng + (end.lng - start.lng) * t;
+
+      busMarkerRef.current.setPosition({ lat, lng });
+      // Optionally update route polyline or map center as needed
+    }, updateIntervalMs);
+
+  if (studentLocation) {
       if (!homeMarkerRef.current) {
         homeMarkerRef.current = new google.maps.Marker({
           position: studentLocation,
@@ -161,6 +204,12 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
     } else {
       mapInstance.current.setCenter(busLocation);
     }
+    return () => {
+      if (interpTimerRef.current) {
+        window.clearInterval(interpTimerRef.current);
+        interpTimerRef.current = null;
+      }
+    };
   }, [mapsLoaded, busLocation, studentLocation]);
 
   return (
