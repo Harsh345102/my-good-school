@@ -29,7 +29,7 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
   const [duration, setDuration] = useState<string>('');
   const [routePath, setRoutePath] = useState<LatLng[]>([]);
   const [mapsLoaded, setMapsLoaded] = useState(false);
-  const updateIntervalMs = 100; // default update interval (ms). 50-100ms recommended by UI.
+  const updateIntervalMs = 50; // default update interval (ms). 50ms gives ~20Hz UI updates per your request.
 
   // interpolation refs for smooth high-frequency updates
   const lastReceivedRef = useRef<{ lat: number; lng: number } | null>(null);
@@ -37,6 +37,8 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
   const animationStartRef = useRef<number>(0);
   const animationDurationRef = useRef<number>(updateIntervalMs);
   const interpTimerRef = useRef<number | null>(null);
+  const [displayedBusPos, setDisplayedBusPos] = useState<LatLng | null>(null);
+  const [prevDisplayedBusPos, setPrevDisplayedBusPos] = useState<LatLng | null>(null);
 
   useEffect(() => {
     googleMapsService.initialize().then((loaded) => {
@@ -131,8 +133,12 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
       const lat = start.lat + (end.lat - start.lat) * t;
       const lng = start.lng + (end.lng - start.lng) * t;
 
+      // update the visual marker on the map
       busMarkerRef.current.setPosition({ lat, lng });
-      // Optionally update route polyline or map center as needed
+
+      // update displayed positions for other UI (compass)
+      setPrevDisplayedBusPos((prev) => prev ?? displayedBusPos ?? { lat, lng });
+      setDisplayedBusPos({ lat, lng });
     }, updateIntervalMs);
 
   if (studentLocation) {
@@ -226,9 +232,9 @@ export const EnhancedBusTracker: React.FC<EnhancedBusTrackerProps> = ({
           className="w-full h-[400px] sm:h-[500px] rounded-lg border border-border overflow-hidden"
         />
         
-        {/* Compass Component */}
-        {busLocation && previousBusLocation && (
-          <Compass busLocation={busLocation} previousLocation={previousBusLocation} />
+        {/* Compass Component using interpolated/displayed positions so needle follows what user sees */}
+        {displayedBusPos && prevDisplayedBusPos && (
+          <Compass busLocation={displayedBusPos} previousLocation={prevDisplayedBusPos} />
         )}
         
         {distance && duration && (
